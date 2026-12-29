@@ -43,8 +43,6 @@ targets:
       - path: KZReader/Fonts
     dependencies:
       - package: SwiftSoup
-    info:
-      path: KZReader/Info.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.aistudio.qqreader.ios
