@@ -17,9 +17,15 @@ struct DetailScreen: View {
     @State private var chapterQuery = ""
     @State private var selectDownloadMode = false
     @State private var selectedDownloadIds = Set<String>()
-    @State private var readerLaunchChapter: ChapterItem?
-    @State private var isPresentingReader = false
-    @State private var resumeFlag = false
+    private struct ReaderLaunchRequest: Identifiable {
+        let id = UUID()
+        let detail: MangaDetail
+        let chapter: ChapterItem
+        let sourceType: ComicSourceType
+        let resume: Bool
+    }
+
+    @State private var readerLaunch: ReaderLaunchRequest?
 
     private var effectiveSource: ComicSourceType {
         ComicSourceType.detectFromIdOrUrl(id: summary.id, url: summary.url, fallback: sourceType)
@@ -265,26 +271,24 @@ struct DetailScreen: View {
         }
         .background(theme.background.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
-        .fullScreenCover(isPresented: $isPresentingReader) {
-            if let det = detail, let ch = readerLaunchChapter {
-                if effectiveSource.isNovel {
-                    NovelReaderScreen(detail: det, initialChapter: ch, sourceType: effectiveSource, resume: resumeFlag)
-                        .environmentObject(container)
-                        .environmentObject(library)
-                        .environmentObject(downloads)
-                        .environmentObject(preferences)
-                        .environmentObject(container.ttsController)
-                        .environmentObject(container.musicPlayer)
-                        .environment(\.kzTheme, theme)
-                } else {
-                    MangaReaderScreen(detail: det, initialChapter: ch, sourceType: effectiveSource, resume: resumeFlag)
-                        .environmentObject(container)
-                        .environmentObject(library)
-                        .environmentObject(downloads)
-                        .environmentObject(preferences)
-                        .environmentObject(container.musicPlayer)
-                        .environment(\.kzTheme, theme)
-                }
+        .fullScreenCover(item: $readerLaunch) { req in
+            if req.sourceType.isNovel {
+                NovelReaderScreen(detail: req.detail, initialChapter: req.chapter, sourceType: req.sourceType, resume: req.resume)
+                    .environmentObject(container)
+                    .environmentObject(library)
+                    .environmentObject(downloads)
+                    .environmentObject(preferences)
+                    .environmentObject(container.ttsController)
+                    .environmentObject(container.musicPlayer)
+                    .environment(\.kzTheme, theme)
+            } else {
+                MangaReaderScreen(detail: req.detail, initialChapter: req.chapter, sourceType: req.sourceType, resume: req.resume)
+                    .environmentObject(container)
+                    .environmentObject(library)
+                    .environmentObject(downloads)
+                    .environmentObject(preferences)
+                    .environmentObject(container.musicPlayer)
+                    .environment(\.kzTheme, theme)
             }
         }
         .task {
@@ -293,9 +297,13 @@ struct DetailScreen: View {
     }
 
     private func openReader(chapter: ChapterItem, resume: Bool) {
-        readerLaunchChapter = chapter
-        resumeFlag = resume
-        isPresentingReader = true
+        guard let det = detail else { return }
+        readerLaunch = ReaderLaunchRequest(
+            detail: det,
+            chapter: chapter,
+            sourceType: effectiveSource,
+            resume: resume
+        )
     }
 
     private func loadDetail() async {

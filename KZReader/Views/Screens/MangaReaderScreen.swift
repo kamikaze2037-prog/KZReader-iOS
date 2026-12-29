@@ -59,10 +59,12 @@ struct MangaReaderScreen: View {
 
             if isLoading {
                 VStack(spacing: 12) {
-                    ProgressView().progressViewStyle(.circular)
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        .scaleEffect(1.2)
                     Text("Đang tải trang truyện…")
                         .font(.system(size: 14))
-                        .foregroundColor(.white.opacity(0.8))
+                        .foregroundColor(.white.opacity(0.85))
                 }
             } else if let err = errorMessage {
                 VStack(spacing: 14) {

@@ -78,24 +78,22 @@ jobs:
           path: KZReader-iOS15.ipa
           if-no-files-found: error
 
-      - name: Publish GitHub Release v1.0.0
+      - name: Publish GitHub Release v1.0.1
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: "KZReader iOS v1.0.0 (iPhone 7 / iOS 15.0 - 15.8.8)"
+          tag_name: v1.0.1
+          name: "KZReader iOS v1.0.1 (Fix màn hình trắng & layout)"
           body: |
-            Bản build native SwiftUI/UIKit (`arm64`, `iOS 15.0+`, tối ưu 2GB RAM cho iPhone 7 iOS 15.8.8).
+            Bản cập nhật **v1.0.1** sửa lỗi quan trọng trên **iPhone 7 (iOS 15.8.8)**:
 
-            ### Tính năng
-            - **Truyện tranh**: TruyenQQ, ZetTruyen (Webtoon / LTR / RTL, CoreImage tăng nét, Film Grain, tải offline).
-            - **Truyện chữ**: WebNovel.vn, Hako Light Novel (failover mirror, 9 font tiếng Việt đóng gói sẵn + nhập font `.ttf`/`.otf`, ảnh minh họa).
-            - **TTS giọng đọc**: Edge Neural AI miễn phí (Hoài My & Nam Minh) + cache 80MB + `AVSpeechSynthesizer` offline.
-            - **Nhạc & Karaoke**: NhacCuaTui online + nhạc trên máy (MP3/M4A/FLAC/WAV) + lời Karaoke đa nguồn (LyricsPlus, BetterLyrics TTML, LRCLIB, NCT) + chạy nền màn hình khóa.
-            - **Lưu cục bộ (Local-only)**: không cần `GoogleService-Info.plist`.
+            ### Đã sửa
+            - **Lỗi nhấn đọc truyện hiện màn hình trắng**: chuyển trình mở reader từ `.fullScreenCover(isPresented:)` sang `.fullScreenCover(item:)` với `ReaderLaunchRequest: Identifiable` để SwiftUI iOS 15 luôn nhận dữ liệu chương ngay khung hình đầu.
+            - **Lỗi tràn / đè ảnh bìa & lệch layout**: sửa `RemoteImageView` chế độ `.fill` dùng container `Color.overlay(...).clipped()` trung tính layout, áp dụng tỉ lệ bìa chuẩn `0.72` cho cả `Bảng Xếp Hạng`, `Mới Cập Nhật`, `Tìm kiếm`, `Tủ truyện` và `Nhạc`.
+            - Sửa `NavigationLink` nút Ngẫu nhiên và hiển thị spinner trắng rõ nét trên nền đen trình đọc.
 
-            ### Cách cài lên iPhone 7 (iOS 15.8.8)
-            - **TrollStore** *(khuyên dùng)*: Mở trực tiếp `KZReader-iOS15.ipa` trong TrollStore (cài vĩnh viễn, không cần gia hạn 7 ngày).
-            - **Sideloadly / AltStore**: Kéo thả `KZReader-iOS15.ipa` và ký bằng Apple ID cá nhân.
+            ### Cách cài đặt
+            - **TrollStore** *(khuyên dùng)*: Mở trực tiếp `KZReader-iOS15.ipa` để cài đè giữ nguyên dữ liệu.
+            - **Sideloadly / AltStore**: Cài đè bằng cùng Apple ID.
           files: KZReader-iOS15.ipa
           draft: false
           prerelease: false

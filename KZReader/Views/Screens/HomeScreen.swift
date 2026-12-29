@@ -154,12 +154,15 @@ struct HomeScreen: View {
                                         } label: {
                                             Text(p.label)
                                                 .font(.system(size: 12, weight: .semibold))
+                                                .lineLimit(1)
+                                                .fixedSize(horizontal: true, vertical: false)
                                                 .foregroundColor(active ? theme.onPrimary : theme.onSurfaceVariant)
                                                 .padding(.horizontal, 12)
                                                 .padding(.vertical, 6)
                                                 .background(active ? theme.primary : theme.surfaceVariant)
                                                 .cornerRadius(14)
                                         }
+                                        .buttonStyle(.plain)
                                     }
                                 }
                                 .padding(.horizontal, 14)
@@ -167,11 +170,11 @@ struct HomeScreen: View {
 
                             if !rankings.isEmpty {
                                 ScrollView(.horizontal, showsIndicators: false) {
-                                    HStack(spacing: 10) {
+                                    HStack(alignment: .top, spacing: 10) {
                                         ForEach(Array(rankings.prefix(12).enumerated()), id: \.element.id) { idx, item in
                                             NavigationLink(destination: DetailScreen(summary: item, sourceType: preferences.prefs.activeSource)) {
                                                 MangaCardView(item: item, rankNumber: idx + 1)
-                                                    .frame(width: 112)
+                                                    .frame(width: 110)
                                             }
                                             .buttonStyle(.plain)
                                         }
@@ -188,7 +191,7 @@ struct HomeScreen: View {
                                 .foregroundColor(theme.onSurface)
                                 .padding(.horizontal, 14)
 
-                            LazyVGrid(columns: gridColumns, spacing: 12) {
+                            LazyVGrid(columns: gridColumns, alignment: .leading, spacing: 12) {
                                 ForEach(latest) { item in
                                     NavigationLink(destination: DetailScreen(summary: item, sourceType: preferences.prefs.activeSource)) {
                                         MangaCardView(item: item)
@@ -196,7 +199,7 @@ struct HomeScreen: View {
                                     .buttonStyle(.plain)
                                 }
                             }
-                            .padding(.horizontal, 12)
+                            .padding(.horizontal, 14)
 
                             Button {
                                 Task { await loadMore() }
@@ -219,13 +222,18 @@ struct HomeScreen: View {
                         }
                     }
 
-                    // Hidden link for random picker
-                    if let target = randomTarget {
-                        NavigationLink(
-                            destination: DetailScreen(summary: target, sourceType: preferences.prefs.activeSource),
-                            isActive: $showRandomDetail
-                        ) { EmptyView() }
-                    }
+                    // Always-mounted hidden link for reliable iOS 15 random navigation
+                    NavigationLink(
+                        destination: Group {
+                            if let target = randomTarget {
+                                DetailScreen(summary: target, sourceType: preferences.prefs.activeSource)
+                            } else {
+                                EmptyView()
+                            }
+                        },
+                        isActive: $showRandomDetail
+                    ) { EmptyView() }
+                    .hidden()
                 }
                 .padding(.top, 8)
                 .padding(.bottom, 96)

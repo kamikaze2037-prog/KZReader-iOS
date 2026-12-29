@@ -125,7 +125,7 @@ struct BrowseScreen: View {
                     Spacer()
                 } else {
                     ScrollView {
-                        LazyVGrid(columns: columns, spacing: 12) {
+                        LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
                             ForEach(results) { item in
                                 NavigationLink(destination: DetailScreen(summary: item, sourceType: preferences.prefs.activeSource)) {
                                     MangaCardView(item: item)
@@ -133,7 +133,7 @@ struct BrowseScreen: View {
                                 .buttonStyle(.plain)
                             }
                         }
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 14)
 
                         Button {
                             Task { await executeSearch(resetPage: false) }

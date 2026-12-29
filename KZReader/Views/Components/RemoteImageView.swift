@@ -54,24 +54,39 @@ struct RemoteImageView: View {
     }
 
     var body: some View {
-        ZStack {
+        Group {
             if let img = loadedImage {
                 if contentMode == .fill {
-                    Image(uiImage: img)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
+                    // Layout-neutral fill container prevents images from overflowing
+                    // LazyVGrid columns or HStack cards on iOS 15.
+                    Color.gray.opacity(0.12)
+                        .overlay(
+                            Image(uiImage: img)
+                                .resizable()
+                                .aspectRatio(contentMode: .fill)
+                        )
+                        .clipped()
                 } else {
                     Image(uiImage: img)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
                 }
             } else if let asset = placeholderAsset, !asset.isEmpty {
-                Image(asset)
-                    .resizable()
-                    .aspectRatio(contentMode: contentMode == .fill ? .fill : .fit)
+                if contentMode == .fill {
+                    Color.gray.opacity(0.12)
+                        .overlay(
+                            Image(asset)
+                                .resizable()
+                                .aspectRatio(contentMode: .fill)
+                        )
+                        .clipped()
+                } else {
+                    Image(asset)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                }
             } else {
-                Rectangle()
-                    .fill(Color.gray.opacity(0.14))
+                Color.gray.opacity(0.14)
                     .overlay(
                         Group {
                             if isLoading {
@@ -91,6 +106,7 @@ struct RemoteImageView: View {
 
     private func load() async {
         guard !urls.isEmpty || (localPath?.isEmpty == false) else {
+            loadedImage = nil
             failed = true
             return
         }
@@ -102,6 +118,7 @@ struct RemoteImageView: View {
             localPath: localPath,
             maxPixelDimension: maxPixelSize
         )
+        if Task.isCancelled { return }
         if let raw = raw {
             let finalImg: UIImage
             if let enh = enhancement, !enh.isDefault {
@@ -111,7 +128,9 @@ struct RemoteImageView: View {
             } else {
                 finalImg = raw
             }
-            loadedImage = finalImg
+            if !Task.isCancelled {
+                loadedImage = finalImg
+            }
         } else {
             failed = true
         }
