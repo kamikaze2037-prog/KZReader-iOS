@@ -1,4 +1,11 @@
 import Foundation
+import SwiftSoup
+
+extension Element {
+    func selectFirst(_ cssQuery: String) throws -> Element? {
+        try select(cssQuery).first()
+    }
+}
 
 protocol ComicSourceProvider: AnyObject {
     func getBaseUrl() -> String

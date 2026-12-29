@@ -98,8 +98,8 @@ struct NovelReaderScreen: View {
                                     let isTtsLine = tts.isSpeaking && tts.activeParagraphIndex == idx
                                     Text(txt)
                                         .font(VietnameseFontManager.shared.font(for: ns, size: ns.fontSizeSp))
-                                        .lineSpacing(CGFloat(ns.fontSizeSp * (ns.lineHeightMultiplier - 1.15)))
                                         .tracking(CGFloat(ns.letterSpacingSp))
+                                        .lineSpacing(CGFloat(ns.fontSizeSp * (ns.lineHeightMultiplier - 1.15)))
                                         .foregroundColor(textColor)
                                         .multilineTextAlignment(ns.textAlign == .justify ? .leading : .leading)
                                         .frame(maxWidth: .infinity, alignment: .leading)

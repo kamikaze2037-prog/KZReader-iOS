@@ -305,7 +305,7 @@ final class WebNovelSource: ComicSourceProvider {
 
     private func extractRankingCards(_ doc: Document, baseUrl: String) -> [MangaSummary] {
         guard let links = try? doc.select("a.ranking__link[href]") else { return [] }
-        return links.array().compactMap { link in
+        return links.array().compactMap { link -> MangaSummary? in
             let href = ((try? link.attr("href")) ?? "").trimmingCharacters(in: .whitespaces)
             guard isValidNovelUrl(href, baseUrl: baseUrl) else { return nil }
             let full = StringUtils.resolveUrl(href, baseUrl: baseUrl)

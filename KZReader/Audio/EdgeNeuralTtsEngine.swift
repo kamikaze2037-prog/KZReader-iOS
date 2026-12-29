@@ -70,7 +70,7 @@ final class EdgeNeuralTtsEngine: NSObject, AVAudioPlayerDelegate {
             if let hit = ramHit {
                 return .success(EdgeSynthClip(data: hit, fromCache: true))
             }
-            if let diskHit = diskCache.get(key) {
+            if let diskHit = diskCache.get(key: key) {
                 storeRam(key: key, data: diskHit)
                 return .success(EdgeSynthClip(data: diskHit, fromCache: true))
             }
