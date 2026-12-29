@@ -1,0 +1,73 @@
+name: Build iOS IPA (iPhone 7 / iOS 15.0+)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          xcodebuild -version
+          sudo xcode-select -p
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: |
+          xcodegen generate
+          ls -la KZReader.xcodeproj
+
+      - name: Build unsigned arm64 Release app (iOS 15.0+)
+        run: |
+          xcodebuild \
+            -project KZReader.xcodeproj \
+            -scheme KZReader \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            -derivedDataPath build \
+            IPHONEOS_DEPLOYMENT_TARGET=15.0 \
+            ONLY_ACTIVE_ARCH=YES \
+            ENABLE_BITCODE=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            SWIFT_STRICT_CONCURRENCY=minimal \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/KZReader.app"
+          test -d "$APP_PATH"
+          rm -rf Payload KZReader-iOS15.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/KZReader.app
+          codesign --force --deep --sign - Payload/KZReader.app || true
+          zip -r -9 KZReader-iOS15.ipa Payload
+          ls -lh KZReader-iOS15.ipa
+
+      - name: Upload iOS IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KZReader-iOS15-unsigned-ipa
+          path: KZReader-iOS15.ipa
+          if-no-files-found: error

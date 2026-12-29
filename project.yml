@@ -1,0 +1,65 @@
+name: KZReader
+options:
+  bundleIdPrefix: com.aistudio.qqreader
+  deploymentTarget:
+    iOS: "15.0"
+  xcodeVersion: "15.0"
+  createIntermediateGroups: true
+  defaultConfig: Release
+
+settings:
+  base:
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: "NO"
+    ENABLE_BITCODE: "NO"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGN_IDENTITY: ""
+    DEVELOPMENT_TEAM: ""
+    ARCHS: "arm64"
+    VALID_ARCHS: "arm64"
+    ASSETCATALOG_COMPILER_APPICON_NAME: "AppIcon"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+packages:
+  SwiftSoup:
+    url: https://github.com/scinfu/SwiftSoup.git
+    from: "2.7.5"
+
+targets:
+  KZReader:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: KZReader
+        excludes:
+          - "Info.plist"
+    resources:
+      - path: KZReader/Assets.xcassets
+      - path: KZReader/Fonts
+    dependencies:
+      - package: SwiftSoup
+    info:
+      path: KZReader/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.aistudio.qqreader.ios
+        PRODUCT_NAME: KZReader
+        INFOPLIST_FILE: KZReader/Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+        SWIFT_OPTIMIZATION_LEVEL: "-O"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "RELEASE"
+        DEAD_CODE_STRIPPING: "YES"
+        STRIP_INSTALLED_PRODUCT: "NO"
+    configs:
+      Debug:
+        SWIFT_OPTIMIZATION_LEVEL: "-Onone"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG"
+      Release:
+        SWIFT_OPTIMIZATION_LEVEL: "-O"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "RELEASE"
