@@ -6,6 +6,7 @@ struct RemoteImageView: View {
     var referer: String? = nil
     var localPath: String? = nil
     var maxPixelSize: CGFloat = 700
+    var preserveWidth: Bool = false
     var contentMode: SwiftUI.ContentMode = .fill
     var enhancement: ReaderEnhancementSettings? = nil
     var placeholderAsset: String? = nil
@@ -19,6 +20,7 @@ struct RemoteImageView: View {
         referer: String? = nil,
         localPath: String? = nil,
         maxPixelSize: CGFloat = 700,
+        preserveWidth: Bool = false,
         contentMode: SwiftUI.ContentMode = .fill,
         enhancement: ReaderEnhancementSettings? = nil,
         placeholderAsset: String? = nil
@@ -27,6 +29,7 @@ struct RemoteImageView: View {
         self.referer = referer
         self.localPath = localPath
         self.maxPixelSize = maxPixelSize
+        self.preserveWidth = preserveWidth
         self.contentMode = contentMode
         self.enhancement = enhancement
         self.placeholderAsset = placeholderAsset
@@ -37,6 +40,7 @@ struct RemoteImageView: View {
         referer: String? = nil,
         localPath: String? = nil,
         maxPixelSize: CGFloat = 1400,
+        preserveWidth: Bool = false,
         contentMode: SwiftUI.ContentMode = .fit,
         enhancement: ReaderEnhancementSettings? = nil
     ) {
@@ -44,13 +48,14 @@ struct RemoteImageView: View {
         self.referer = referer
         self.localPath = localPath
         self.maxPixelSize = maxPixelSize
+        self.preserveWidth = preserveWidth
         self.contentMode = contentMode
         self.enhancement = enhancement
         self.placeholderAsset = nil
     }
 
     private var taskKey: String {
-        "\(urls.joined(separator: "|"))_\(localPath ?? "")_\(enhancement?.contrast ?? 1)_\(enhancement?.sharpness ?? 0)_\(enhancement?.inkBoost ?? 0)_\(enhancement?.saturation ?? 1)"
+        "\(urls.joined(separator: "|"))_\(localPath ?? "")_\(preserveWidth)_\(enhancement?.contrast ?? 1)_\(enhancement?.sharpness ?? 0)_\(enhancement?.inkBoost ?? 0)_\(enhancement?.saturation ?? 1)"
     }
 
     var body: some View {
@@ -116,7 +121,8 @@ struct RemoteImageView: View {
             urls: urls,
             referer: referer,
             localPath: localPath,
-            maxPixelDimension: maxPixelSize
+            maxPixelDimension: maxPixelSize,
+            preserveWidth: preserveWidth
         )
         if Task.isCancelled { return }
         if let raw = raw {

@@ -78,18 +78,17 @@ jobs:
           path: KZReader-iOS15.ipa
           if-no-files-found: error
 
-      - name: Publish GitHub Release v1.0.1
+      - name: Publish GitHub Release v1.0.2
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1
-          name: "KZReader iOS v1.0.1 (Fix màn hình trắng & layout)"
+          tag_name: v1.0.2
+          name: "KZReader iOS v1.0.2 (Fix ảnh mờ webtoon & cuộn truyện chữ)"
           body: |
-            Bản cập nhật **v1.0.1** sửa lỗi quan trọng trên **iPhone 7 (iOS 15.8.8)**:
+            Bản cập nhật **v1.0.2** sửa 2 lỗi quan trọng khi đọc trên **iPhone 7 (iOS 15.8.8)**:
 
             ### Đã sửa
-            - **Lỗi nhấn đọc truyện hiện màn hình trắng**: chuyển trình mở reader từ `.fullScreenCover(isPresented:)` sang `.fullScreenCover(item:)` với `ReaderLaunchRequest: Identifiable` để SwiftUI iOS 15 luôn nhận dữ liệu chương ngay khung hình đầu.
-            - **Lỗi tràn / đè ảnh bìa & lệch layout**: sửa `RemoteImageView` chế độ `.fill` dùng container `Color.overlay(...).clipped()` trung tính layout, áp dụng tỉ lệ bìa chuẩn `0.72` cho cả `Bảng Xếp Hạng`, `Mới Cập Nhật`, `Tìm kiếm`, `Tủ truyện` và `Nhạc`.
-            - Sửa `NavigationLink` nút Ngẫu nhiên và hiển thị spinner trắng rõ nét trên nền đen trình đọc.
+            - **Lỗi ảnh truyện tranh dài (webtoon/manhwa) bị mờ, vỡ hạt**: trước đây `ImageLoader` giới hạn cạnh dài nhất ở `1300px`, khiến ảnh dải dọc (ví dụ `720×6000`) bị thu nhỏ chiều ngang còn ~`156px` rồi phóng to lại. Nay thêm chế độ `preserveWidth: true` giữ nguyên độ nét chiều ngang lên tới `1080px` (giới hạn tổng `10MP` để an toàn cho RAM 2GB trên iPhone 7), nâng `maxPixelSize` lên `1600` cho trang truyện tranh & minh họa Light Novel, và đổi cache key sang `v2` để không dùng lại ảnh mờ cũ.
+            - **Lỗi không cuộn dọc được trong trình đọc truyện chữ (`NovelReaderScreen`)**: gỡ `.onLongPressGesture` gắn trên từng đoạn văn (vốn chặn `UIPanGestureRecognizer` của `ScrollView` trên iOS 15.8.8) và thay bằng `.contextMenu` hỗ trợ UIKit (*"Đọc giọng nói từ đoạn này"* và *"Sao chép đoạn văn"*), đồng thời chuyển `.onTapGesture` vào `LazyVStack` bên trong.
 
             ### Cách cài đặt
             - **TrollStore** *(khuyên dùng)*: Mở trực tiếp `KZReader-iOS15.ipa` để cài đè giữ nguyên dữ liệu.

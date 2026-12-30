@@ -61,11 +61,12 @@ final class ImageLoader {
         urls: [String],
         referer: String? = nil,
         localPath: String? = nil,
-        maxPixelDimension: CGFloat = 1400
+        maxPixelDimension: CGFloat = 1400,
+        preserveWidth: Bool = false
     ) async -> UIImage? {
         // 1. Local file path (offline downloaded chapter / novel illustration)
         if let local = localPath, !local.isEmpty, FileManager.default.fileExists(atPath: local) {
-            if let img = downsampleImage(atPath: local, maxPixelSize: maxPixelDimension) {
+            if let img = downsampleImage(atPath: local, maxPixelSize: maxPixelDimension, preserveWidth: preserveWidth) {
                 return img
             }
         }
@@ -81,20 +82,21 @@ final class ImageLoader {
         guard !expanded.isEmpty else { return nil }
 
         for candidate in expanded {
-            let cacheKey = "\(candidate)|\(Int(maxPixelDimension))" as NSString
+            let modeTag = preserveWidth ? "pw" : "fit"
+            let cacheKey = "\(candidate)|\(Int(maxPixelDimension))|\(modeTag)|v2" as NSString
             if let mem = memoryCache.object(forKey: cacheKey) {
                 return mem
             }
 
             let diskFile = cacheFileURL(for: candidate)
             if FileManager.default.fileExists(atPath: diskFile.path),
-               let diskImg = downsampleImage(atPath: diskFile.path, maxPixelSize: maxPixelDimension) {
+               let diskImg = downsampleImage(atPath: diskFile.path, maxPixelSize: maxPixelDimension, preserveWidth: preserveWidth) {
                 memoryCache.setObject(diskImg, forKey: cacheKey, cost: estimateCost(diskImg))
                 return diskImg
             }
 
             if let data = await fetchBytes(urlString: candidate, referer: referer),
-               let img = downsampleImage(data: data, maxPixelSize: maxPixelDimension) {
+               let img = downsampleImage(data: data, maxPixelSize: maxPixelDimension, preserveWidth: preserveWidth) {
                 memoryCache.setObject(img, forKey: cacheKey, cost: estimateCost(img))
                 ioQueue.async {
                     try? data.write(to: diskFile, options: .atomic)
@@ -145,21 +147,57 @@ final class ImageLoader {
         return diskCacheDir.appendingPathComponent(name)
     }
 
-    private func downsampleImage(data: Data, maxPixelSize: CGFloat) -> UIImage? {
+    private func downsampleImage(data: Data, maxPixelSize: CGFloat, preserveWidth: Bool) -> UIImage? {
         let options: [CFString: Any] = [kCGImageSourceShouldCache: false]
         guard let source = CGImageSourceCreateWithData(data as CFData, options as CFDictionary) else {
             return UIImage(data: data)
         }
-        return createThumbnail(source: source, maxPixelSize: maxPixelSize) ?? UIImage(data: data)
+        return decodePreservingQuality(source: source, maxPixelSize: maxPixelSize, preserveWidth: preserveWidth) ?? UIImage(data: data)
     }
 
-    private func downsampleImage(atPath path: String, maxPixelSize: CGFloat) -> UIImage? {
+    private func downsampleImage(atPath path: String, maxPixelSize: CGFloat, preserveWidth: Bool) -> UIImage? {
         let url = URL(fileURLWithPath: path)
         let options: [CFString: Any] = [kCGImageSourceShouldCache: false]
         guard let source = CGImageSourceCreateWithURL(url as CFURL, options as CFDictionary) else {
             return UIImage(contentsOfFile: path)
         }
-        return createThumbnail(source: source, maxPixelSize: maxPixelSize) ?? UIImage(contentsOfFile: path)
+        return decodePreservingQuality(source: source, maxPixelSize: maxPixelSize, preserveWidth: preserveWidth) ?? UIImage(contentsOfFile: path)
+    }
+
+    private func decodePreservingQuality(source: CGImageSource, maxPixelSize: CGFloat, preserveWidth: Bool) -> UIImage? {
+        if preserveWidth,
+           let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+           let wNum = props[kCGImagePropertyPixelWidth] as? NSNumber,
+           let hNum = props[kCGImagePropertyPixelHeight] as? NSNumber {
+            let rawW = CGFloat(wNum.doubleValue)
+            let rawH = CGFloat(hNum.doubleValue)
+            guard rawW > 0, rawH > 0 else {
+                return createThumbnail(source: source, maxPixelSize: maxPixelSize)
+            }
+            let maxWidth: CGFloat = 1080
+            let maxTotalPixels: CGFloat = 10_000_000 // ~40MB RGBA max, safe for iPhone 7 (2GB RAM)
+            let totalPixels = rawW * rawH
+
+            // Tall webtoon strips (e.g. 720x6000) stay at 100% native width instead of shrinking to ~150px wide!
+            if rawW <= maxWidth && totalPixels <= maxTotalPixels {
+                let fullOpts: [CFString: Any] = [
+                    kCGImageSourceShouldCacheImmediately: true,
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                    kCGImageSourceThumbnailMaxPixelSize: max(rawW, rawH)
+                ]
+                if let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, fullOpts as CFDictionary) {
+                    return UIImage(cgImage: cg)
+                }
+            }
+
+            let widthScale = min(1.0, maxWidth / rawW)
+            let areaScale = totalPixels > maxTotalPixels ? sqrt(maxTotalPixels / totalPixels) : 1.0
+            let scale = min(widthScale, areaScale)
+            let computedMaxEdge = max(maxPixelSize, ceil(max(rawW, rawH) * scale))
+            return createThumbnail(source: source, maxPixelSize: computedMaxEdge)
+        }
+        return createThumbnail(source: source, maxPixelSize: maxPixelSize)
     }
 
     private func createThumbnail(source: CGImageSource, maxPixelSize: CGFloat) -> UIImage? {

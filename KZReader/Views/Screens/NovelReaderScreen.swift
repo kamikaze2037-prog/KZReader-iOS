@@ -78,7 +78,7 @@ struct NovelReaderScreen: View {
                 }
             } else if let chContent = content {
                 ScrollViewReader { proxy in
-                    ScrollView {
+                    ScrollView(.vertical, showsIndicators: true) {
                         LazyVStack(alignment: .leading, spacing: CGFloat(ns.paragraphSpacingDp)) {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(chContent.chapterTitle)
@@ -90,7 +90,7 @@ struct NovelReaderScreen: View {
                                     .foregroundColor(secTextColor)
                                 Divider().padding(.vertical, 6)
                             }
-                            .padding(.top, 16)
+                            .padding(.top, 56)
 
                             ForEach(chContent.blocks) { block in
                                 switch block {
@@ -101,7 +101,7 @@ struct NovelReaderScreen: View {
                                         .tracking(CGFloat(ns.letterSpacingSp))
                                         .lineSpacing(CGFloat(ns.fontSizeSp * (ns.lineHeightMultiplier - 1.15)))
                                         .foregroundColor(textColor)
-                                        .multilineTextAlignment(ns.textAlign == .justify ? .leading : .leading)
+                                        .multilineTextAlignment(.leading)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .padding(.horizontal, isTtsLine ? 8 : 0)
                                         .padding(.vertical, isTtsLine ? 4 : 0)
@@ -109,8 +109,17 @@ struct NovelReaderScreen: View {
                                         .cornerRadius(6)
                                         .id("p_\(idx)")
                                         .onAppear { activeParagraph = idx }
-                                        .onLongPressGesture {
-                                            tts.start(paragraphs: chContent.paragraphs, from: idx, settings: ns)
+                                        .contextMenu {
+                                            Button {
+                                                tts.start(paragraphs: chContent.paragraphs, from: idx, settings: ns)
+                                            } label: {
+                                                Label("Đọc giọng nói từ đoạn này", systemImage: "speaker.wave.2")
+                                            }
+                                            Button {
+                                                UIPasteboard.general.string = txt
+                                            } label: {
+                                                Label("Sao chép đoạn văn", systemImage: "doc.on.doc")
+                                            }
                                         }
 
                                 case .illustration(let imgUrl, let localPath, let caption):
@@ -119,10 +128,11 @@ struct NovelReaderScreen: View {
                                             url: imgUrl,
                                             referer: StringUtils.extractOrigin(currentChapter.url).map { "\($0)/" },
                                             localPath: localPath,
-                                            maxPixelSize: 1200,
+                                            maxPixelSize: 1600,
+                                            preserveWidth: true,
                                             contentMode: .fit
                                         )
-                                        .frame(maxWidth: .infinity, minHeight: 220)
+                                        .frame(maxWidth: .infinity, minHeight: 160)
                                         .cornerRadius(10)
                                         if !caption.isEmpty {
                                             Text(caption)
@@ -153,10 +163,13 @@ struct NovelReaderScreen: View {
                         }
                         .padding(.horizontal, CGFloat(ns.marginPreset.horizontalPt))
                         .padding(.bottom, 120)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            withAnimation(.easeInOut(duration: 0.2)) { showHud.toggle() }
+                        }
                     }
-                    .onTapGesture {
-                        withAnimation(.easeInOut(duration: 0.2)) { showHud.toggle() }
-                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .onChange(of: tts.activeParagraphIndex) { newIdx in
                         if newIdx >= 0 {
                             withAnimation(.easeInOut(duration: 0.25)) {
@@ -178,7 +191,7 @@ struct NovelReaderScreen: View {
             }
 
             if showHud {
-                VStack {
+                VStack(spacing: 0) {
                     topBar
                     Spacer()
                     bottomBar

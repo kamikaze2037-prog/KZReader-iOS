@@ -162,12 +162,13 @@ struct MangaReaderScreen: View {
                                 urls: isLocal ? [] : page.urls,
                                 referer: page.referer,
                                 localPath: isLocal ? page.urls.first : nil,
-                                maxPixelSize: 1300,
+                                maxPixelSize: 1600,
+                                preserveWidth: true,
                                 contentMode: .fit,
                                 enhancement: activeEnhancement
                             )
                             .frame(width: geo.size.width * preferences.prefs.comicPageWidthFraction)
-                            .frame(minHeight: 280)
+                            .frame(minHeight: 180)
                             .id(idx)
                             .onAppear {
                                 currentPageIndex = idx
@@ -193,9 +194,10 @@ struct MangaReaderScreen: View {
                         .padding(.vertical, 40)
                     }
                     .frame(maxWidth: .infinity)
-                }
-                .onTapGesture {
-                    withAnimation(.easeInOut(duration: 0.2)) { showHud.toggle() }
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation(.easeInOut(duration: 0.2)) { showHud.toggle() }
+                    }
                 }
                 .onAppear {
                     if currentPageIndex > 0 && currentPageIndex < pages.count {
@@ -218,7 +220,8 @@ struct MangaReaderScreen: View {
                     urls: isLocal ? [] : page.urls,
                     referer: page.referer,
                     localPath: isLocal ? page.urls.first : nil,
-                    maxPixelSize: 1300,
+                    maxPixelSize: 1600,
+                    preserveWidth: true,
                     contentMode: .fit,
                     enhancement: activeEnhancement
                 )
